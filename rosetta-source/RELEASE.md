@@ -6,11 +6,11 @@ CAL/252 requires the number of business days in a calculation period divided by 
 
 ## Changes
 
-BusinessDaysBetween counts business days over [startDate, endDate), using IsBusinessDay and host-supplied BusinessCenterHolidays. Equal dates produce zero; reversed dates are rejected. YearFraction accepts an optional businessDaysInPeriod input, which is required for CAL_252. CalculateYearFraction supplies it for CAL_252 using adjusted period dates and the payout's resolved business centers, including references. DayCountBasis and YearFractionForOneDay are unchanged.
+BusinessDaysBetween counts business days over [startDate, endDate), testing each date with IsBusinessDay, so weekends and host-supplied BusinessCenterHolidays apply as elsewhere in the model. It is a codeImplementation with a plain loop (BusinessDaysBetweenImpl), so long periods such as a 30-year CAL/252 leg do not recurse once per day. Equal dates produce zero; reversed dates are rejected. YearFraction accepts an optional businessDaysInPeriod input, which is required for CAL_252. CalculateYearFraction supplies it for CAL_252 using adjusted period dates and the business centers of the payout's calculationPeriodDatesAdjustments, including references. For CAL_252, CalculateYearFraction now requires those adjustments to resolve to at least one business center: without one, only weekends would be excluded and the count would be wrong. DayCountBasis and YearFractionForOneDay are unchanged.
 
 ## Compatibility
 
-The generated YearFraction signature gains an argument. Direct callers and custom implementations must update their signatures; other day-count conventions may pass null. CAL_252 requires an explicit business-day count. This change does not provide holiday data: hosts must supply the applicable calendar. Recursive counting follows the existing AddBusinessDays pattern and is subject to the runtime's recursion limits for long periods.
+The generated YearFraction signature gains an argument. Direct callers and custom implementations must update their signatures; other day-count conventions may pass null. Callers that invoke YearFraction for CAL_252 outside CalculateYearFraction must compute the count themselves, as BusinessDaysBetween(startDate, endDate, businessCenters), and pass it as businessDaysInPeriod; YearFraction no longer falls back to calendar days. Hosts that bind their own implementations should bind BusinessDaysBetween as well (CdmRuntimeModule binds BusinessDaysBetweenImpl). This change does not provide holiday data: hosts must supply the applicable calendar through BusinessCenterHolidays.
 
 ## References
 

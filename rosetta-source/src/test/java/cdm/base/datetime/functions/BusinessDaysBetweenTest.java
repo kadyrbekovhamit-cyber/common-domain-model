@@ -104,7 +104,7 @@ public class BusinessDaysBetweenTest extends AbstractFunctionTest {
     }
 
     @Test
-    void rejectsReversedDatesBeforeRecursing() {
+    void rejectsReversedDates() {
         assertThrows(ConditionValidator.ConditionException.class,
                 () -> businessDaysBetween.evaluate(END, START, BRAZIL));
     }
@@ -149,6 +149,38 @@ public class BusinessDaysBetweenTest extends AbstractFunctionTest {
                 .setAdjustedStartDate(START).setAdjustedEndDate(END).build();
         assertEquals(366.0 / 360, calculateYearFraction.evaluate(
                 payout, DayCountFractionEnum.ACT_360, period).doubleValue(), 1e-14);
+    }
+
+    @Test
+    void countsThirtyYearPeriodWithoutDeepRecursion() {
+        // 10,958 calendar days; the previous recursive definition went one frame deep per day.
+        // 7,828 weekdays in [2024-01-02, 2054-01-02), less the 9 weekday holidays in the fixture.
+        int count = businessDaysBetween.evaluate(START, Date.of(2054, 1, 2), BRAZIL);
+        assertEquals(7819, count);
+    }
+
+    @Test
+    void calculationRejectsCal252WithoutBusinessCenters() {
+        CalculationPeriodBase period = CalculationPeriodBase.builder()
+                .setAdjustedStartDate(START).setAdjustedEndDate(END).build();
+        InterestRatePayout noCenters = payout(BusinessCenters.builder().build());
+        InterestRatePayout noAdjustments = InterestRatePayout.builder()
+                .setCalculationPeriodDates(CalculationPeriodDates.builder()).build();
+        for (InterestRatePayout payout : Arrays.asList(noCenters, noAdjustments)) {
+            ConditionValidator.ConditionException exception = assertThrows(ConditionValidator.ConditionException.class,
+                    () -> calculateYearFraction.evaluate(payout, DayCountFractionEnum.CAL_252, period));
+            assertEquals("CAL/252 counts business days, so the calculation period dates adjustments must resolve "
+                    + "to at least one business center; weekends alone would give a wrong count.", exception.getMessage());
+        }
+    }
+
+    @Test
+    void calculationWithoutBusinessCentersStillWorksForOtherConventions() {
+        CalculationPeriodBase period = CalculationPeriodBase.builder()
+                .setAdjustedStartDate(START).setAdjustedEndDate(END).build();
+        InterestRatePayout noCenters = payout(BusinessCenters.builder().build());
+        assertEquals(366.0 / 360, calculateYearFraction.evaluate(
+                noCenters, DayCountFractionEnum.ACT_360, period).doubleValue(), 1e-14);
     }
 
     @Test
