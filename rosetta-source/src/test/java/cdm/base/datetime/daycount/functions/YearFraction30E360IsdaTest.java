@@ -22,7 +22,7 @@ public class YearFraction30E360IsdaTest extends AbstractFunctionTest {
 	private YearFraction func;
 
 	private void assertDays(int expectedDays360, Date start, Date end, Date termination) {
-		BigDecimal result = func.evaluate(DayCountFractionEnum._30E_360_ISDA, start, end, termination, null);
+		BigDecimal result = func.evaluate(DayCountFractionEnum._30E_360_ISDA, start, end, termination, null, null);
 		BigDecimal expected = BigDecimal.valueOf(expectedDays360).divide(BigDecimal.valueOf(360), 20, java.math.RoundingMode.HALF_UP);
 		assertEquals(0, expected.compareTo(result.setScale(20, java.math.RoundingMode.HALF_UP)),
 				"expected " + expectedDays360 + "/360 but was " + result);
